@@ -144,6 +144,71 @@ gateway-wsl-autostart/
 └── start-wsl-openclaw.cmd       # Windows 스타트업 스크립트
 ```
 
+## 자주 묻는 질문 (FAQ)
+
+### Q1: `conanssam`은 기본 사용자명인가요?
+
+**아닙니다.** WSL 설치 시 지정한 사용자명입니다.
+
+사용자명 확인:
+
+```bash
+whoami
+# 또는
+echo $USER
+```
+
+결과가 `conanssam`이 맞는지 확인하고, 다르면 아래 경로를 실제 사용자명으로 변경하세요.
+
+---
+
+### Q2: systemd 사용자 서비스에 루트 권한이 필요한가요?
+
+**아닙니다.** 사용자 서비스(`~/.config/systemd/user/`)는 현재 사용자 권한으로 실행됩니다.
+
+- `sudo` 없이 `systemctl --user` 명령 사용
+- `/etc/systemd/system/`(시스템 전체 서비스)와 다름
+
+---
+
+### Q3: 사용자명이 틀리면 서비스 등록도 안되나요?
+
+**등록은 되지만, 실행은 실패합니다.**
+
+`ExecStart`와 `WorkingDirectory` 경로가 사용자명에 의존하기 때문입니다.
+
+- `systemctl --user enable`: 성공 (서비스 파일 형식 유효)
+- `systemctl --user start`: 실패 (경로 `/home/conanssam/`가 존재하지 않음)
+
+해결: 서비스 파일에서 `conanssam`을 실제 사용자명으로 변경한 후 재로드하세요.
+
+---
+
+### Q4: 사용자명을 어떻게 변경해야 하나요?
+
+1. 서비스 파일 열기:
+
+```bash
+nano ~/.config/systemd/user/openclaw-gateway.service
+```
+
+2. `conanssam`을 실제 사용자명으로 변경 (3곳):
+
+```ini
+Environment=PATH=/home/실제사용자명/.local/bin:...
+ExecStart=/home/실제사용자명/.npm-global/bin/openclaw gateway run --port 18789
+WorkingDirectory=/home/실제사용자명
+```
+
+3. 재로드 및 재시작:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user restart openclaw-gateway.service
+```
+
+---
+
 ## 라이선스
 
 MIT
